@@ -4,6 +4,55 @@ An end-to-end CIFAR-10 image classification system built with PyTorch, FastAPI, 
 
 ---
 
+## Agent Team Architecture
+
+```mermaid
+flowchart TD
+    User(["User Prompt"])
+    Orch["Orchestrator\nClaude Code"]
+    Skills[".claude/skills/\nSkill Files"]
+    Session[".agent_memory/\nsession.json"]
+    Grader["grader.py\n0–10 scorer"]
+
+    User --> Orch
+    Orch --> Skills
+
+    Skills -->|pytorch-model\nmlflow-tracking| A1
+    Skills -->|fastapi-backend\ngradio-frontend| A2
+    Skills -->|jsonl-monitor\nproject-scaffold| A3
+
+    subgraph Parallel ["Parallel Execution"]
+        A1["Agent 1 — ML Pipeline\nClaude Opus\n─────────────────\nmodel/cnn.py\nmodel/train.py pass@k=3\nmodel/register_model.py\ncompare_runs.py"]
+        A2["Agent 2 — Deployment\nClaude Haiku\n─────────────────\nmain.py\napp/model.py · routers.py\nui/app.py Gradio\ntests/test_api.py"]
+        A3["Agent 3 — Reliability\nClaude Haiku\n─────────────────\napp/middleware.py\napp/drift_checker.py\nmonitor_dashboard.py\ngrader.py"]
+    end
+
+    A1 -->|checkpoints/model.pt\nMLflow registry| Merge
+    A2 -->|FastAPI app\nGradio UI| Merge
+    A3 -->|JSONL logger\ndrift alerts| Merge
+
+    Merge["Orchestrator Merges\nWires middleware into main.py"]
+    Merge --> Grader
+
+    Grader -->|score ≥ 6 all stages| Done(["Build Complete\n10/10"])
+    Grader -->|stage score < 6| Fix["Targeted Fix Agent\nClaude Haiku\n─────────────────\nrequirements.txt\n.gitignore · Makefile"]
+    Fix --> Grader
+
+    Merge --> Session
+    Done --> Session
+
+    subgraph MCP ["OpenAI MCP Server"]
+        MCP1["openai_chat\nGPT-4o text"]
+        MCP2["openai_vision\nGPT-4o image"]
+        MCP3["openai_embed\nembeddings"]
+        MCP4["openai_moderate\nmoderation"]
+    end
+
+    Orch <-->|.mcp.json\nstdio transport| MCP
+```
+
+---
+
 ## How I Built This with Claude Agent Teams
 
 This project was not written manually. Instead, I used **Claude Code's multi-agent system** to delegate the entire build across three specialized agents that ran simultaneously, each owning a distinct part of the codebase.
